@@ -1,61 +1,51 @@
 # Validation
 
-## Evidence status
+## Historical testing
 
-The configuration review inspected the saved Packet Tracer topology, IPv4 addressing, IOS running and startup configurations, and service settings. The eight original running/startup configuration pairs matched and were preserved in the sanitized release.
-
-The project owner confirms that **DHCP and gateway connectivity were previously tested successfully**. These are owner-confirmed historical results. The specific test date, device coverage, and command outputs were unavailable for this documentation. Repeat operational testing on the release remains pending.
+During earlier lab development, I successfully tested DHCP and gateway connectivity. The original test results were not recorded in detail.
 
 ## Release verification
 
-The sanitized [SecureBank.pkt](../lab/SecureBank.pkt) passed the following checks.
+The sanitized [SecureBank.pkt](../lab/SecureBank.pkt) was compared against the original saved lab.
 
 | Check | Result |
 | --- | --- |
 | Binary integrity | **Passed.** The container integrity tag, compression framing, and decoded XML were verified. |
-| Metadata sanitization | **Passed.** Removed 1,052 saved command history entries and four recent-file paths. Reset the saved login timestamp. |
-| Configuration preservation | **Passed.** All 23 device objects, 22 links, nine bank VLANs, and eight IOS running/startup configuration pairs matched the original. Service settings, ACLs, SSH settings, and lab credential records were preserved. |
-| Native file opening | **Passed.** A verified byte-identical test copy opened in Cisco Packet Tracer 9.0.1 and displayed the expected topology. |
-| Original backup | **Passed.** Its SHA-256 hash matched the original review. The backup remains excluded from Git. |
+| Configuration preservation | **Passed.** All 23 device objects, 22 links, nine VLANs, and eight IOS running/startup configuration pairs matched the original. Routing, service settings, security configurations, and SSH key records were identical. |
+| Native file opening | **Passed.** A byte-identical test copy opened in Cisco Packet Tracer 9.0.1 and displayed the expected topology. |
 
-The release file has the following SHA-256 hash.
+**Release SHA-256**
 
 `16ae9f38d1402ce696d923b3963fb7054ad2e99f0e920ff955a88d4a6117b84f`
 
-The retained educational credentials are intended exclusively for this simulated lab. The project owner confirmed that the manually configured credentials have never been reused elsewhere.
+## Proposed operational tests
 
-## Validation matrix
+The following checks remain to be performed on the release. The expected outcomes are based on its saved configurations.
 
-The matrix records saved configuration evidence, historical testing, and the operational checks pending on the release.
+| Area | Test and expected evidence |
+| --- | --- |
+| Topology and VLANs | Confirm active links, access-port membership, and trunk VLANs. |
+| DHCP | Renew leases on VLANs 30, 110, and 210. Check the assigned range, mask, gateway, and DNS server. Review the default server pool separately. |
+| Gateway connectivity | Verify local gateway reachability from each endpoint where policy permits. |
+| DNS | Resolve the configured lab hostnames and compare the returned addresses with the addressing plan. |
+| Inter-VLAN routing and RIPv2 | Inspect learned routes and test permitted inter-VLAN and intersite paths. |
+| WAN failover | Interrupt and restore one intersite link. Record the alternate route, packet loss, and recovery time. |
+| PAT | Reach the simulated public server from an allowed internal host and inspect NAT translations. |
+| ACL enforcement | Test the allowed and denied flows in the policy table and check ACL counters. |
+| SSH administration | Test access from the HQ IT workstation and rejection from an unauthorized workstation. |
+| Port security and BPDU Guard | Trigger and observe each protection mechanism on a designated test port. |
+| Syslog and NTP | Generate a benign event, confirm log receipt, and check time synchronization. |
 
-| Test area | Current evidence and status | Expected verification |
+### Access policy test cases
+
+| Source | Destination or service | Expected outcome |
 | --- | --- | --- |
-| Topology and VLANs | Saved configuration verified and native file opening successful. Operational link and VLAN checks pending. | Confirm expected links, VLAN membership, access ports, and trunks. |
-| DHCP | **Successful (owner-confirmed historical).** Saved pools, relay, and client settings verified. | Renew a lease in each of VLANs 30, 110, and 210. Check the expected range, subnet mask, gateway, and DNS server. Inspect the default server pool separately. |
-| Gateway connectivity | **Successful (owner-confirmed historical).** Saved gateway configuration verified. | Test each endpoint's reachability to its assigned local gateway where policy permits. |
-| DNS | Saved server and A records verified. Operational test pending. | Resolve the configured lab hostnames and confirm that the responses match the addressing plan. |
-| Inter-VLAN routing and RIPv2 | Saved routing configuration verified. Operational test pending. | Inspect the routing table and reach approved destinations across the LAN and WAN. |
-| WAN failover | Alternate physical path and RIPv2 design verified. Operational test pending. | Interrupt and restore a single intersite link. Record route changes, packet loss, and recovery time. |
-| PAT | Saved overload rule verified. Operational test pending. | Reach the simulated public server from an allowed internal host and inspect NAT translations. |
-| ACL enforcement | Saved ACL entries and interface bindings verified. Operational test pending. | Exercise allowed and denied flows. Confirm the results with ACL counters. |
-| SSH administration | Saved SSHv2 and VTY restrictions verified. Operational test pending. | Confirm access from the HQ IT workstation and rejection from an unauthorized endpoint. |
-| Port security and BPDU Guard | Saved access-port protection verified. Operational test pending. | Test violation handling and BPDU Guard on a designated test port. |
-| Syslog and NTP | Saved destinations and server settings verified. Operational test pending. | Generate a benign network event, confirm log receipt, and check device time synchronization. |
-
-## Access policy test cases
-
-| Source | Destination or service | Expected outcome under the saved policy |
-| --- | --- | --- |
-| HQ employee | HQ finance or backup server | Denied |
-| Branch employee | HQ management office, finance, or backup server | Denied |
-| Branch manager | Approved routed destinations within the lab | Permitted by the staff ingress policy |
-| Branch ATM | Central DNS and transaction server using the permitted protocols | Permitted |
+| HQ employee | HQ management, finance, or backup server | Denied |
+| Branch employee | HQ management, finance, or backup server | Denied |
+| Branch manager | Approved routed lab destinations | Permitted by the staff ingress policy |
+| Branch ATM | Central DNS and transaction server using allowed protocols | Permitted |
 | Branch ATM | Backup server or simulated ISP network | Denied |
 | HQ IT workstation | SSH to bank network devices | Permitted |
 | Other workstation | SSH to bank network devices | Denied |
 
-These are expected outcomes from the saved policy. Test each case on a separate release copy.
-
-## Evidence to collect
-
-Use a separate lab copy for testing, particularly for WAN interruptions and switch security events. Record the test date, source and destination, procedure, expected result, observed result, and pass/fail outcome. Useful evidence includes redacted client address details, routing tables, NAT translations, ACL counters, port-security status, and Syslog or NTP observations. Review all captures and command output for credentials and personal information before publication.
+Run disruptive tests on a separate lab copy. Record the date, procedure, source and destination, expected result, observed result, and pass/fail outcome. Capture relevant routing tables, client addressing details, NAT translations, ACL counters, port-security status, and monitoring observations with credentials and personal information redacted.
